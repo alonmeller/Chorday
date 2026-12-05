@@ -1,0 +1,32 @@
+{
+ "layout": true,
+ "selftest": {
+  "ua": "Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
+  "native": true,
+  "fonts": true,
+  "audio": {
+   "state": "running",
+   "rate": 48000,
+   "base": 0.09083333333333334,
+   "output": 0.184,
+   "rms": 0.14156962660451755
+  },
+  "recorder": [
+   "video/webm;codecs=vp9,opus",
+   "video/webm;codecs=vp8,opus",
+   "video/webm"
+  ],
+  "mic": "audio:live",
+  "camera": "video:live",
+  "clip": {
+   "type": "video/webm",
+   "bytes": 90014,
+   "state": "done",
+   "saved": true,
+   "note": "saved in Movies/chorday"
+  }
+ },
+ "js_errors": [],
+ "version": "1.0.2",
+ "webview": "Current WebView Update Service state\n  Multiprocess enabled: true\n  Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)\n  Minimum targetSdkVersion: 33\n  Minimum WebView version code: 567263637\n  Number of relros started: 1\n  Number of relros finished: 1\n  WebView package dirty: false\n  Any WebView package installed: true\n  Preferred WebView package (name, version)"
+}
