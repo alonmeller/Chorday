@@ -150,8 +150,14 @@ shot('07-back-closes-settings')
 
 # second launch: the app tests itself, and Android asks about microphone and camera
 adb('shell', 'am', 'force-stop', PKG)
+time.sleep(3)
 adb('logcat', '-c')
-adb('shell', 'am', 'start', '-W', '-n', PKG + '/.MainActivity', '--ez', 'selftest', 'true')
+for attempt in range(3):
+    report['second_launch'] = adb('shell', 'am', 'start', '-W', '-n', PKG + '/.MainActivity', '--ez', 'selftest', 'true').strip()[-300:]
+    if wait_for(r'chorday-layout (\{.*\})', 30):
+        break
+    adb('shell', 'am', 'force-stop', PKG)
+    time.sleep(3)
 answered = []
 
 
