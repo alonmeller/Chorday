@@ -468,9 +468,10 @@ function airPage(lcd, app) {
   if (!a) return;
   if (a.state === 'off') {
     lcd.text('Air control', 64, 12, 'M', 'center');
-    lcd.text('wave a hand over the front camera', 64, 26, 'S', 'center');
-    lcd.text('to open and close the sound', 64, 34, 'S', 'center');
-    button(lcd, 'turn on', 39, 48, 50, () => a.start());
+    lcd.text('a hand over the front camera', 64, 26, 'S', 'center');
+    lcd.text('opens and closes the tone', 64, 34, 'S', 'center');
+    lcd.text('best with the phone lying still', 64, 42, 'S', 'center');
+    button(lcd, 'turn on', 39, 54, 50, () => a.start());
   } else if (a.state === 'starting') {
     lcd.text('Starting camera', 64, 28, 'M', 'center');
   } else if (a.state === 'on') {

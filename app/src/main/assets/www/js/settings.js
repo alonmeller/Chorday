@@ -14,6 +14,7 @@ const T = {
     chkSeen: 'הטלפון מופיע ברשת בשם',
     chkPeer: 'המחשב מחובר',
     chkClock: 'הטמפו מגיע מהמחשב',
+    manual: 'אם chorday לא מופיע ברשימה, אפשר להוסיף אותו שם ידנית בלחיצה על `+`, עם הכתובת והפורט האלה:',
     computer: 'המחשב שלי',
     daw: 'התוכנה שלי',
     steps: {
@@ -79,6 +80,7 @@ const T = {
     chkSeen: 'Phone shows up on the network as',
     chkPeer: 'Computer connected',
     chkClock: 'Tempo is coming from the computer',
+    manual: 'If chorday is not in the list, add it there by hand with `+`, using this address and port:',
     computer: 'My computer',
     daw: 'My music app',
     steps: {
@@ -190,7 +192,7 @@ export class Settings {
       ${tick(!!st.advertised, `${esc(t.chkSeen)} <b dir="ltr">${esc(st.name || 'chorday')}</b>`)}
       ${tick(!!(st.peers && st.peers.length), esc(t.chkPeer) + peer)}
       ${tick(!!clock, esc(t.chkClock) + (clock ? ` <bdi dir="ltr">${m.clockBpm.toFixed(1)} bpm</bdi>` : ''))}
-    </ul>`;
+    </ul>${st.ip && st.port ? `<p class="note">${rich(t.manual)} <b dir="ltr">${esc(st.ip)}</b> <b dir="ltr">${st.port}</b></p>` : ''}`;
   }
 
   refreshStatus() {

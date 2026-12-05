@@ -46,19 +46,21 @@ def wait_for(pattern, seconds, each=None):
     return None
 
 
-def tap_button(words):
-    """Taps the first on-screen button whose label contains one of `words`."""
+def tap_button(labels):
+    """Taps the on-screen button labelled exactly with one of `labels` (first label wins)."""
     adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
     xml = adb('shell', 'cat', '/sdcard/ui.xml')
+    found = {}
     for node in re.findall(r'<node [^>]*>', xml):
         text = re.search(r' text="([^"]*)"', node)
         bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
-        if not text or not bounds:
-            continue
-        if any(w.lower() in text.group(1).lower() for w in words):
-            x1, y1, x2, y2 = map(int, bounds.groups())
+        if text and bounds:
+            found[text.group(1).strip().lower()] = tuple(map(int, bounds.groups()))
+    for label in labels:
+        if label.lower() in found:
+            x1, y1, x2, y2 = found[label.lower()]
             adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-            return text.group(1)
+            return label
     return None
 
 

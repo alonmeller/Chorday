@@ -29,7 +29,7 @@ Open the latest entry under [Releases](../../releases) on the phone, download `c
 
 The instrument is a web app (`app/src/main/assets/www`) drawn on one canvas, with sound from the Web Audio API. A small Android shell (`app/src/main/java`) shows it in a WebView and adds what a page cannot do alone: MIDI over Wi-Fi, saving clips to the gallery, haptics and permissions. There are no third-party libraries.
 
-Every push to `main` builds and signs the APK with GitHub Actions and publishes it as a release. Builds are signed with the debug key in `app/debug.keystore`; it is in the repository on purpose (it is not a secret), so that every build carries the same signature and a new version installs over the old one.
+Every push to `main` builds and signs the APK with GitHub Actions and publishes it as a release. The same run installs the APK on an Android emulator, plays it, opens every page and lets the app check its own microphone, camera and clip recording; the screenshots and report of the latest run are kept on the `ci` branch. Builds are signed with the debug key in `app/debug.keystore`; it is in the repository on purpose (it is not a secret), so that every build carries the same signature and a new version installs over the old one.
 
 ```
 node tools/tests/theory.test.mjs   # chords, voicings, melody notes
