@@ -55,7 +55,7 @@ export class Rec {
     this.canvas = document.createElement('canvas');
     this.canvas.width = W;
     this.canvas.height = H;
-    this.ctx = this.canvas.getContext('2d', { alpha: false });
+    this.ctx = this.canvas.getContext('2d');
     this.cam = null;
     this.note = '';
     if (app.state.recCamera) {
@@ -112,9 +112,8 @@ export class Rec {
   paintFrame() {
     const c = this.ctx;
     const face = this.ui.canvas;
+    c.clearRect(0, 0, W, H);
     const theme = THEMES[this.app.state.body] || THEMES.sky;
-    c.fillStyle = theme.body;
-    c.fillRect(0, 0, W, H);
     let top = 0;
     if (this.cam && this.cam.readyState >= 2) {
       // your face in a rounded window above the instrument
@@ -138,7 +137,16 @@ export class Rec {
     const scale = Math.min(W / face.width, (H - top) / face.height);
     const dw = face.width * scale;
     const dh = face.height * scale;
-    c.drawImage(face, (W - dw) / 2, top + (H - top - dh) / 2, dw, dh);
+    const dy = top + (H - top - dh) / 2;
+    // the same wash as the instrument's own background, so its edges do not show
+    const bg = c.createLinearGradient(0, dy, 0, dy + dh);
+    bg.addColorStop(0, theme.bodyTop);
+    bg.addColorStop(0.5, theme.body);
+    c.globalCompositeOperation = 'destination-over';
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'source-over';
+    c.drawImage(face, (W - dw) / 2, dy, dw, dh);
   }
 
   stop() {

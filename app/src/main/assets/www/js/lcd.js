@@ -11,7 +11,6 @@ export const LCD_H = 72;
 const FONTS = {
   S: { font: '8px Tiny5', cap: 5 },
   M: { font: '16px Tiny5', cap: 10 },
-  B: { font: '13.5px Jersey15', cap: 8 },
   L: { font: '27px Jersey15', cap: 16 },
 };
 
@@ -75,6 +74,24 @@ export class Lcd {
     if (cut) c.globalCompositeOperation = 'destination-out';
     c.fillText(str, tx, Math.round(y) + f.cap);
     if (cut) c.globalCompositeOperation = 'source-over';
+  }
+
+  // small text wrapped to a width, centred on x; returns the y after the last line
+  lines(str, x, y, maxW) {
+    let line = '';
+    for (const word of String(str).split(' ')) {
+      const next = line ? line + ' ' + word : word;
+      if (line && this.textW(next) > maxW) {
+        this.text(line, x, y, 'S', 'center');
+        y += 8;
+        line = word;
+      } else line = next;
+    }
+    if (line) {
+      this.text(line, x, y, 'S', 'center');
+      y += 8;
+    }
+    return y;
   }
 
   rect(x, y, w, h) {
@@ -176,23 +193,29 @@ function home(lcd, app) {
     lcd.rect(a, y, b - a, 1);
   }
 
+  // before the first note: say what to do, where the notes will scroll
+  if (!app.played) {
+    lcd.text('hold a round key', 127, 34, 'S', 'right');
+    lcd.text('tilt the stick while it rings', 127, 43, 'S', 'right');
+    lcd.text('slide across keys to glide', 127, 52, 'S', 'right');
+  }
+
   // chord name, large, over the roll
   const c = app.context.chord;
   const name = c.name;
-  const big = lcd.textW(name, 'L') <= 92 ? 'L' : 'B';
+  const big = lcd.textW(name, 'L') <= 100 ? 'L' : 'M';
   const w = lcd.textW(name, big);
-  const h = big === 'L' ? 16 : 8;
+  const h = big === 'L' ? 21 : 14; // capitals plus room for the tail of a j or 9
+  lcd.clear(0, ROLL_TOP + 1, w + 6, h + 5);
   if (app.context.active) {
-    lcd.clear(0, ROLL_TOP + 1, w + 5, h + 5);
-    lcd.block(1, ROLL_TOP + 2, w + 4, h + 4);
+    lcd.block(1, ROLL_TOP + 2, w + 5, h + 3);
     lcd.text(name, 3, ROLL_TOP + 4, big, 'left', true);
   } else {
-    lcd.clear(0, ROLL_TOP + 1, w + 5, h + 5);
     lcd.text(name, 3, ROLL_TOP + 4, big);
   }
   const num = c.numeral;
-  lcd.clear(w + 6, ROLL_TOP + 3, lcd.textW(num) + 3, 8);
-  lcd.text(num, w + 8, ROLL_TOP + 4);
+  lcd.clear(w + 7, ROLL_TOP + 3, lcd.textW(num) + 3, 8);
+  lcd.text(num, w + 9, ROLL_TOP + 4);
 
   // bottom line: how chords are played, loop state
   lcd.rect(0, 63, LCD_W, 1);
@@ -229,7 +252,7 @@ function keyPage(lcd, app) {
   lcd.tri(9, 46, -1);
   lcd.cell(107, 42, 20, 14, '', false, () => app.stepScale(1));
   lcd.tri(116, 46, 1);
-  lcd.text(scale.name, 64, 45, 'B', 'center');
+  lcd.text(scale.name, 64, 44, 'M', 'center');
   lcd.text('octave', 1, 62);
   const o = app.state.octave;
   lcd.cell(64, 58, 20, 13, '-', o === -1, () => app.setOctave(-1));
@@ -333,13 +356,9 @@ function loopPage(lcd, app) {
     play: 'Playing',
     stopped: 'Paused',
   }[st];
-  lcd.text(msg, 1, 12, 'B');
-  if (st !== 'empty' && st !== 'armed') {
-    const info = `${bars} bar${bars > 1 ? 's' : ''}, ${lp.layers.length} layer${lp.layers.length === 1 ? '' : 's'}`;
-    lcd.text(info, 127, 14, 'S', 'right');
-  }
+  lcd.text(msg, 1, 11, 'M');
   const p = lp.progress();
-  lcd.bar(1, 23, 126, 5, p < 0 ? 0 : p);
+  lcd.bar(1, 24, 126, 5, p < 0 ? 0 : p);
   lcd.text('bars', 1, 35);
   [1, 2, 4, 8].forEach((b, i) => {
     lcd.cell(27 + i * 25, 31, 24, 13, String(b), lp.bars === b, () => app.setLoopBars(b));
@@ -348,7 +367,11 @@ function loopPage(lcd, app) {
   lcd.cell(33, 46, 30, 12, 'clear', false, () => { lp.clear(); app.haptic('tick'); });
   lcd.cell(65, 46, 30, 12, 'snap', lp.quant, () => app.toggleLoopQuant());
   lcd.cell(97, 46, 30, 12, 'click', lp.click, () => app.toggleLoopClick());
-  const hint = st === 'empty' ? 'press the red button, then play' : st === 'armed' ? 'the loop starts with your first note' : st === 'rec' ? 'red button again ends the loop' : 'red button adds a layer';
+  const count = `${bars} bar${bars > 1 ? 's' : ''}, ${lp.layers.length} layer${lp.layers.length === 1 ? '' : 's'}`;
+  const hint = st === 'empty' ? 'press the red button, then play'
+    : st === 'armed' ? (lp.waitFirst ? 'the loop starts with your first note' : 'starts on the next bar')
+      : st === 'rec' ? 'red button again ends the loop'
+        : `${count} - red button adds one`;
   lcd.text(hint, 64, 63, 'S', 'center');
 }
 
@@ -360,7 +383,7 @@ function humPage(lcd, app) {
   const h = app.hum;
   if (!h) return;
   if (h.state === 'idle') {
-    lcd.text('Hum a tune', 64, 13, 'B', 'center');
+    lcd.text('Hum a tune', 64, 12, 'M', 'center');
     lcd.text('and get chords that fit it', 64, 27, 'S', 'center');
     button(lcd, 'start listening', 24, 44, 80, () => h.start());
   } else if (h.state === 'listening') {
@@ -380,11 +403,11 @@ function humPage(lcd, app) {
       if (x >= 0) lcd.rect(x, Math.max(10, y), 1, 2);
     }
     lcd.bar(1, 48, 60, 5, h.level);
-    lcd.text(h.note || '...', 127, 46, 'B', 'right');
+    lcd.text(h.note || '...', 125, 45, 'M', 'right');
     button(lcd, 'done', 44, 57, 40, () => h.stop(), true);
     lcd.text(`${Math.max(0, Math.ceil(h.remaining))}s`, 127, 62, 'S', 'right');
   } else if (h.state === 'thinking') {
-    lcd.text('Working it out', 64, 30, 'B', 'center');
+    lcd.text('Working it out', 64, 28, 'M', 'center');
   } else if (h.state === 'result') {
     const r = h.result;
     lcd.text('Chords for your tune', 1, 12);
@@ -394,14 +417,15 @@ function humPage(lcd, app) {
     r.chords.forEach((c, i) => {
       const x = 1 + (i % 4) * w;
       const y = 21 + Math.floor(i / 4) * 17;
-      lcd.cell(x, y, w - 1, 15, chordFor(app.key, c.degree, null).name, h.playing === i, () => h.audition(i), 'B');
+      const label = chordFor(app.key, c.degree, null).name;
+      lcd.cell(x, y, w - 1, 15, label, h.playing === i, () => h.audition(i), lcd.textW(label, 'M') <= w - 6 ? 'M' : 'S');
     });
     button(lcd, 'loop it', 1, 57, 40, () => h.loop());
     button(lcd, 'old key', 43, 57, 40, () => h.useKey());
     button(lcd, 'again', 85, 57, 42, () => h.start());
   } else {
-    lcd.text(h.error || 'No tune heard', 64, 20, 'S', 'center');
-    button(lcd, 'try again', 34, 40, 60, () => h.start());
+    lcd.lines(h.error || 'No tune heard', 64, 16, 120);
+    button(lcd, 'try again', 34, 44, 60, () => h.start());
   }
 }
 
@@ -409,7 +433,7 @@ function earPage(lcd, app) {
   const e = app.ear;
   if (!e) return;
   if (e.state === 'idle') {
-    lcd.text('Play along', 64, 13, 'B', 'center');
+    lcd.text('Play along', 64, 12, 'M', 'center');
     lcd.text('finds the key of music in the room', 64, 27, 'S', 'center');
     button(lcd, 'listen', 39, 44, 50, () => e.start());
   } else if (e.state === 'listening' || e.state === 'result') {
@@ -423,19 +447,19 @@ function earPage(lcd, app) {
       lcd.text(ROOT_NAMES[i], x + 4, 34, 'S', 'center');
     }
     if (e.state === 'listening') {
-      lcd.text(e.guess ? e.guess + '?' : 'listening', 1, 45, 'B');
+      lcd.text(e.guess ? e.guess + '?' : 'listening', 1, 46);
       lcd.bar(70, 46, 57, 5, e.progress);
       button(lcd, 'stop', 44, 57, 40, () => e.stop(), true);
     } else {
       const r = e.result;
-      lcd.text(r.label, 1, 44, 'B');
+      lcd.text(r.label, 1, 43, 'M');
       button(lcd, 'set key', 1, 57, 40, () => e.apply(0), r.applied === 0);
       button(lcd, r.altLabel, 43, 57, 52, () => e.apply(1), r.applied === 1);
       button(lcd, 'again', 97, 57, 30, () => e.start());
     }
   } else {
-    lcd.text(e.error || 'Could not hear enough', 64, 20, 'S', 'center');
-    button(lcd, 'try again', 34, 40, 60, () => e.start());
+    lcd.lines(e.error || 'Could not hear enough', 64, 16, 120);
+    button(lcd, 'try again', 34, 44, 60, () => e.start());
   }
 }
 
@@ -443,34 +467,34 @@ function airPage(lcd, app) {
   const a = app.air;
   if (!a) return;
   if (a.state === 'off') {
-    lcd.text('Air control', 64, 13, 'B', 'center');
+    lcd.text('Air control', 64, 12, 'M', 'center');
     lcd.text('wave a hand over the front camera', 64, 26, 'S', 'center');
     lcd.text('to open and close the sound', 64, 34, 'S', 'center');
     button(lcd, 'turn on', 39, 48, 50, () => a.start());
   } else if (a.state === 'starting') {
-    lcd.text('Starting camera', 64, 30, 'B', 'center');
+    lcd.text('Starting camera', 64, 28, 'M', 'center');
   } else if (a.state === 'on') {
     // what the camera sees, as a coarse picture, and where the hand is
-    lcd.frame(1, 10, 62, 47);
+    lcd.frame(1, 10, 62, 45);
     if (a.view) {
       const { cols, rows, cells } = a.view;
       const cw = 60 / cols;
-      const ch = 45 / rows;
+      const ch = 43 / rows;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           if (cells[r * cols + c]) lcd.rect(2 + Math.floor(c * cw), 11 + Math.floor(r * ch), Math.ceil(cw), Math.ceil(ch));
         }
       }
     }
-    lcd.text(a.present ? 'hand' : 'no hand', 68, 12, 'B');
+    lcd.text(a.present ? 'hand' : 'no hand', 68, 12);
     lcd.text('open', 68, 27);
     lcd.bar(68, 34, 59, 7, a.present ? a.value : 0);
     lcd.text('higher = brighter', 68, 46);
-    button(lcd, 'turn off', 1, 58, 50, () => a.stop(), true);
-    button(lcd, 'reset', 53, 58, 36, () => a.calibrate());
+    button(lcd, 'turn off', 1, 57, 50, () => a.stop(), true);
+    button(lcd, 'reset', 53, 57, 36, () => a.calibrate());
   } else {
-    lcd.text(a.error || 'Camera not available', 64, 20, 'S', 'center');
-    button(lcd, 'try again', 34, 40, 60, () => a.start());
+    lcd.lines(a.error || 'Camera not available', 64, 16, 120);
+    button(lcd, 'try again', 34, 44, 60, () => a.start());
   }
 }
 
@@ -479,31 +503,31 @@ function recPage(lcd, app) {
   if (!r) return;
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   if (r.state === 'idle') {
-    lcd.text('Record a clip', 64, 12, 'B', 'center');
+    lcd.text('Record a clip', 64, 11, 'M', 'center');
     lcd.text('an upright video of what you play', 64, 25, 'S', 'center');
-    lcd.text('with me', 1, 39);
-    lcd.cell(40, 35, 42, 13, 'no camera', !app.state.recCamera, () => r.setCamera(false));
+    lcd.text('camera', 1, 39);
+    lcd.cell(40, 35, 42, 13, 'off', !app.state.recCamera, () => r.setCamera(false));
     lcd.cell(84, 35, 43, 13, 'my face', app.state.recCamera, () => r.setCamera(true));
     button(lcd, 'start', 39, 54, 50, () => r.start());
   } else if (r.state === 'starting') {
-    lcd.text('Getting ready', 64, 30, 'B', 'center');
+    lcd.text('Getting ready', 64, 28, 'M', 'center');
   } else if (r.state === 'recording') {
     if (Math.floor(r.elapsed * 2) % 2 === 0) lcd.block(4, 15, 9, 9);
     lcd.text(mmss(r.elapsed), 18, 12, 'L');
     lcd.text('recording - play something', 64, 38, 'S', 'center');
     button(lcd, 'stop', 39, 52, 50, () => r.stop(), true);
   } else if (r.state === 'done') {
-    lcd.text('Clip ready', 1, 12, 'B');
+    lcd.text('Clip ready', 1, 11, 'M');
     lcd.text(mmss(r.elapsed), 127, 14, 'S', 'right');
-    lcd.text(r.note || '', 64, 28, 'S', 'center');
+    lcd.lines(r.note || '', 64, 27, 124);
     button(lcd, 'watch', 1, 40, 40, () => r.preview());
     button(lcd, 'save', 43, 40, 40, () => r.save(), r.saved);
     button(lcd, 'share', 85, 40, 42, () => r.share());
     button(lcd, 'throw away', 1, 57, 62, () => r.discard());
     button(lcd, 'new clip', 65, 57, 62, () => r.reset());
   } else {
-    lcd.text(r.error || 'Recording is not available', 64, 20, 'S', 'center');
-    button(lcd, 'ok', 44, 40, 40, () => r.reset());
+    lcd.lines(r.error || 'Recording is not available', 64, 16, 120);
+    button(lcd, 'ok', 44, 44, 40, () => r.reset());
   }
 }
 

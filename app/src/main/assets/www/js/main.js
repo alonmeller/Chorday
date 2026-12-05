@@ -29,6 +29,8 @@ async function boot() {
   document.body.style.background = body;
   if (app.native && app.native.setBodyColor) app.native.setBodyColor(body);
   if (app.state.midiOn) app.midi.enable(true);
+  // build the sound engine now, so the first touch answers at once
+  setTimeout(() => app.wake(), 400);
 
   // messages from the Android side
   window.chordayNative = (msg) => {
@@ -74,7 +76,7 @@ async function boot() {
     const L = ui.L;
     const pad = app.native && app.native.insets ? app.native.insets().split(',').map(Number) : [0, 0];
     console.log('chorday-layout ' + JSON.stringify({
-      w: ui.w, h: ui.h, dpr: window.devicePixelRatio, pad,
+      w: ui.w, h: ui.h, dpr: window.devicePixelRatio * ui.zoom, pad,
       keys: L.keys, melody: L.melody, funcs: L.funcs, tops: L.tops, buttons: L.buttons, gear: L.gear, stick: L.stick, lcd: L.lcd,
     }));
   };

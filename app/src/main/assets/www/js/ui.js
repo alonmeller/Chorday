@@ -103,16 +103,18 @@ export class UI {
   // ---- geometry -----------------------------------------------------------------
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const real = Math.min(window.devicePixelRatio || 1, 3);
     const w = window.innerWidth;
     const h = window.innerHeight;
     if (!w || !h) return;
-    this.dpr = dpr;
-    this.w = w;
-    this.h = h;
+    // On a tablet the instrument is drawn larger rather than left small in the middle.
+    this.zoom = w > 540 ? Math.max(1, Math.min(w / 430, h / 880, 2)) : 1;
+    this.dpr = real * this.zoom;
+    this.w = w / this.zoom;
+    this.h = h / this.zoom;
     for (const cv of [this.canvas, this.staticCanvas]) {
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
+      cv.width = Math.round(w * real);
+      cv.height = Math.round(h * real);
     }
     this.canvas.style.width = w + 'px';
     this.canvas.style.height = h + 'px';
@@ -216,7 +218,7 @@ export class UI {
     // top strip: wordmark left, pills right
     const ph = topH - 4;
     const gear = { id: 'settings', x: ox + m + innerW - ph, y: L.top.y + 2, w: ph, h: ph };
-    const pw = clamp((innerW - 118 - ph - 6 * 4) / 4, 36, 50);
+    const pw = clamp((innerW - 128 - ph - 6 * 4) / 4, 34, 50);
     L.tops = TOPS.map((t, i) => ({ ...t, x: gear.x - (4 - i) * (pw + 5), y: L.top.y + 2, w: pw, h: ph }));
     L.gear = gear;
     L.m = m;
@@ -695,7 +697,7 @@ export class UI {
 
   pos(e) {
     const r = this.canvas.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { x: (e.clientX - r.left) / this.zoom, y: (e.clientY - r.top) / this.zoom };
   }
 
   chordAt(p, slack = 1) {

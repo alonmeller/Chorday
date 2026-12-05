@@ -43,6 +43,8 @@ def wait_for(pattern, seconds):
 print(adb('install', '-r', APK, check=True))
 for perm in ('RECORD_AUDIO', 'CAMERA'):
     adb('shell', 'pm', 'grant', PKG, 'android.permission.' + perm)
+# no "viewing full screen" explainer over the first launch
+adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed')
 adb('logcat', '-c')
 adb('shell', 'am', 'start', '-W', '-n', PKG + '/.MainActivity', '--ez', 'selftest', 'true')
 

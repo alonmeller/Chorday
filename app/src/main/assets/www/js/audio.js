@@ -46,9 +46,9 @@ export const PRESETS = [
       osc: [{ wave: 'sine', gain: 0.9 }, { wave: 'triangle', gain: 0.25 }],
       vib: { rate: 5.4, depth: 16, delay: 0.22 },
       amp: { a: 0.02, d: 0.4, s: 0.85, r: 0.3 },
-      gain: 0.36,
+      gain: 0.25,
     },
-    bass: { osc: [{ wave: 'sine', gain: 1 }], amp: { a: 0.12, d: 1, s: 0.9, r: 0.9 }, gain: 0.4 },
+    bass: { osc: [{ wave: 'sine', gain: 1 }, { wave: 'triangle', gain: 0.22, ratio: 2 }], amp: { a: 0.12, d: 1, s: 0.9, r: 0.9 }, gain: 0.4 },
     sends: { chorus: 0.55, delay: 0.1, reverb: 0.5 },
   },
   {
@@ -137,7 +137,7 @@ export const PRESETS = [
       amp: { a: 0.003, d: 1.8, s: 0.0, r: 0.9 },
       gain: 0.32,
     },
-    bass: { osc: [{ wave: 'sine', gain: 1 }], amp: { a: 0.005, d: 1.8, s: 0.2, r: 0.6 }, gain: 0.4 },
+    bass: { osc: [{ wave: 'sine', gain: 1 }, { wave: 'triangle', gain: 0.22, ratio: 2 }], amp: { a: 0.005, d: 1.8, s: 0.2, r: 0.6 }, gain: 0.4 },
     sends: { chorus: 0.2, delay: 0.26, reverb: 0.55 },
   },
   {
@@ -334,7 +334,7 @@ export class Engine {
     this.waves = new Map();
     this.tone = 1;
     this.space = 0.6;
-    this.volume = 0.85;
+    this.volume = 1;
     this.localSound = true;
     this.bpm = 100;
     this.openHat = null;
@@ -357,13 +357,16 @@ export class Engine {
     // master: sum -> limiter -> volume -> out
     this.master = ctx.createGain();
     this.master.gain.value = this.localSound ? this.volume : 0;
+    // a safety limiter: ordinary playing stays under it, a full chord over a
+    // busy beat is caught instead of clipping
     this.limiter = ctx.createDynamicsCompressor();
-    this.limiter.threshold.value = -9;
-    this.limiter.knee.value = 6;
-    this.limiter.ratio.value = 14;
-    this.limiter.attack.value = 0.002;
-    this.limiter.release.value = 0.18;
+    this.limiter.threshold.value = -3;
+    this.limiter.knee.value = 3;
+    this.limiter.ratio.value = 12;
+    this.limiter.attack.value = 0.003;
+    this.limiter.release.value = 0.1;
     this.sum = ctx.createGain();
+    this.sum.gain.value = 0.7;
     this.sum.connect(this.limiter);
     this.limiter.connect(this.master);
     this.master.connect(ctx.destination);

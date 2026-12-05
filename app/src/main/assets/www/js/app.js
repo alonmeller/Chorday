@@ -76,6 +76,7 @@ export class App {
     this.gid = 1;
     this.taps = [];
     this.menu = null; // which page the display shows
+    this.played = false; // a chord has been played since the app opened
     this.listeners = new Set();
     this.native = window.ChordayNative || null;
     this.saveTimer = 0;
@@ -182,6 +183,7 @@ export class App {
     }
     this.held.push({ degree, pid });
     this.latched = null;
+    this.played = true;
     const spec = this.spec(degree);
     this.live.down(spec, t);
     this.looper.capture({ type: 'cd', g: 'c', t, degree, dir: spec.dir, vel: 0.85 });
