@@ -56,9 +56,10 @@ jobs:
             --notes "Download chorday.apk on an Android phone (Android 10 or newer) and open it to install." \
             --latest
 
-      - name: Keep the build log
-        if: always()
-        run: sh tools/ci/publish.sh ci-build build.log dist/chorday.apk
+      # A failed build leaves its log on the "ci" branch, where it is easy to read.
+      - name: Keep the log of a failed build
+        if: failure()
+        run: sh tools/ci/publish.sh ci build.log
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -97,8 +98,9 @@ jobs:
           name: emulator-run
           path: ci-out
 
+      # Screenshots and the report of this run go to the "ci" branch (latest run only).
       - name: Keep what the emulator showed
         if: always()
-        run: sh tools/ci/publish.sh ci-emulator ci-out/*
+        run: sh tools/ci/publish.sh ci ci-out/*
         env:
           GH_TOKEN: ${{ github.token }}

@@ -159,6 +159,7 @@ export class Settings {
 
   show() {
     this.open = true;
+    this.shownAt = performance.now();
     this.render();
     this.el.hidden = false;
   }
@@ -268,7 +269,8 @@ export class Settings {
 
   onClick(e) {
     if (e.target === this.el) {
-      this.hide();
+      // the tap that opened the sheet also lands here as a click: not a wish to close it
+      if (performance.now() - this.shownAt > 450) this.hide();
       return;
     }
     const btn = e.target.closest('[data-act]');

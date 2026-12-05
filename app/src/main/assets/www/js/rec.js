@@ -211,6 +211,9 @@ export class Rec {
       box.innerHTML = '';
     });
     box.append(v, close);
+    // the tap that opened the player must not also press what appears under it
+    box.style.pointerEvents = 'none';
+    setTimeout(() => { box.style.pointerEvents = ''; }, 450);
     box.hidden = false;
   }
 
